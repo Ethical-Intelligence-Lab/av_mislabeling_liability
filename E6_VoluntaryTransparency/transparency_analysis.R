@@ -300,6 +300,49 @@ p1
 ggsave("FirmTransparency.jpg", device = "jpg",width = 5.3, height = 3.7, units = "in")
 
 ## ================================================================================================================
+##                                    VISUALIZATION (MANUSCRIPT FIG. 4, JBE REVISION 2)
+## ================================================================================================================
+# Human and firm liability (composites) by firm disclosure (Opaque vs. Transparent) and label.
+# Bars = means; error bars = 95% CIs; points = individual ratings.
+# Bracket labels reflect Welch t-tests of Autopilot vs. Copilot within each disclosure condition
+# (human: Opaque p = .015, Transparent ns; firm: Opaque p = .051, Transparent ns).
+
+d |>
+  mutate(
+    Label = factor(ifelse(label == "co", "Copilot", "Autopilot"), levels = c("Autopilot", "Copilot")),
+    Disclosure = factor(ifelse(transparency == "no", "Opaque", "Transparent"), levels = c("Opaque", "Transparent"))
+  ) -> d_fig4
+
+fig4_panel <- function(dv, title, ann) {
+  ggplot(d_fig4, aes(x = Disclosure, y = .data[[dv]], fill = Label)) +
+    stat_summary(fun = mean, geom = "bar", alpha = .5, position = position_dodge(width = .9), width = .9) +
+    geom_jitter(alpha = .3, size = .35, color = "#00003B",
+                position = position_jitterdodge(jitter.width = .35, dodge.width = .9, seed = 1)) +
+    stat_summary(fun.data = mean_cl_normal, geom = "errorbar", width = .4, linewidth = .6,
+                 position = position_dodge(width = .9)) +
+    geom_signif(y_position = c(105, 105), xmin = c(.775, 1.775), xmax = c(1.225, 2.225),
+                annotation = ann, tip_length = .02, textsize = 5, vjust = -.2, size = .3) +
+    scale_fill_grey(start = .2, end = .8) +
+    scale_y_continuous(limits = c(0, 125), breaks = seq(0, 100, 20)) +
+    labs(x = "Firm Disclosure", y = "Ratings", title = title) +
+    theme_classic(base_size = 14) +
+    theme(text = element_text(face = "bold"), plot.title = element_text(hjust = .5, size = 15),
+          legend.position = "top", legend.title = element_blank(), legend.text = element_text(size = 12),
+          axis.title = element_text(size = 16), axis.text = element_text(size = 12),
+          axis.line = element_line(linewidth = .6))
+}
+
+fig4 <- ggarrange(fig4_panel("human", "Human Liability", c("*", "ns")),
+                  fig4_panel("firm", "Firm Liability", c("p = .051", "ns")), ncol = 2)
+fig4
+
+# Vector PDF with embedded fonts (Quartz on macOS, Cairo elsewhere) plus a 300-dpi PNG
+dir.create("plots", showWarnings = FALSE)
+fig4_pdf <- if (capabilities("aqua")) function(filename, ...) grDevices::quartz(type = "pdf", file = filename, ...) else cairo_pdf
+ggsave("plots/Fig4_firmDisclosure_liability.pdf", fig4, width = 10, height = 7, device = fig4_pdf)
+ggsave("plots/Fig4_firmDisclosure_liability.png", fig4, width = 10, height = 7, dpi = 300)
+
+## ================================================================================================================
 ##                                                 VISUALIZATION (OLD)          
 ## ================================================================================================================
 # dev.off()
